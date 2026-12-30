@@ -1,0 +1,304 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-arabic: 'Noto Kufi Arabic', system-ui, -apple-system, sans-serif;
+    --font-pixel: 'Pixelify Sans', monospace;
+    --font-ui: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-arabic);
+    background-color: #0d0322;
+    color: #ffffff;
+    overflow-x: hidden;
+  }
+}
+
+.font-arabic {
+  font-family: var(--font-arabic);
+}
+
+.font-pixel {
+  font-family: var(--font-pixel);
+}
+
+.font-ui {
+  font-family: var(--font-ui);
+}
+
+/* Brand Royal Purple Radial Stage */
+.bg-royal-stage {
+  background: radial-gradient(
+    ellipse 85% 65% at 50% 42%,
+    #6c24d9 0%,
+    #3d128a 46%,
+    #1b0642 100%
+  );
+}
+
+.bg-gift-stage {
+  background: radial-gradient(
+    ellipse 85% 65% at 50% 38%,
+    #5b1ea8 0%,
+    #360f76 48%,
+    #18053a 100%
+  );
+}
+
+/* Rotating subtle light beams */
+@keyframes slow-spin {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+.animate-slow-spin {
+  animation: slow-spin 34s linear infinite;
+}
+
+/* Spring pop overshoot */
+@keyframes spring-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.45) translateY(28px);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.08) translateY(-4px);
+  }
+  82% {
+    transform: scale(0.97) translateY(2px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-spring-pop {
+  animation: spring-pop 0.72s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* Signature Scene 2 Letter Entrance */
+@keyframes pixel-letter-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(85px) scale(0.45);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(-6px) scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-pixel-letter {
+  animation: pixel-letter-pop 0.65s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* Gentle Heroic Float after landing */
+@keyframes heroic-float {
+  0%,
+  100% {
+    transform: rotate(-4deg) skewX(-2deg) translateY(0px);
+  }
+  50% {
+    transform: rotate(-4deg) skewX(-2deg) translateY(-8px);
+  }
+}
+
+.animate-heroic-float {
+  animation: heroic-float 3.4s ease-in-out infinite;
+}
+
+/* Golden-white Sunburst Lens Flare */
+@keyframes sunburst-erupt {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.25) rotate(0deg);
+  }
+  28% {
+    opacity: 0.96;
+    transform: translate(-50%, -50%) scale(1.18) rotate(18deg);
+  }
+  70% {
+    opacity: 0.52;
+    transform: translate(-50%, -50%) scale(1.05) rotate(32deg);
+  }
+  100% {
+    opacity: 0.24;
+    transform: translate(-50%, -50%) scale(0.95) rotate(45deg);
+  }
+}
+
+.animate-sunburst {
+  animation: sunburst-erupt 2.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Diagonal Glossy Light Sweep across 3D letters */
+@keyframes light-sweep {
+  0% {
+    transform: translateX(-140%) skewX(-24deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.95;
+  }
+  82% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translateX(220%) skewX(-24deg);
+    opacity: 0;
+  }
+}
+
+.animate-light-sweep {
+  animation: light-sweep 1.25s cubic-bezier(0.25, 0.9, 0.35, 1) both;
+}
+
+/* 4-Point Diamond Glint Twinkle */
+@keyframes glint-twinkle {
+  0%,
+  100% {
+    opacity: 0.15;
+    transform: scale(0.5) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.25) rotate(22deg);
+  }
+}
+
+.animate-glint {
+  animation: glint-twinkle 1.7s ease-in-out infinite;
+}
+
+/* Gift Box Lid Pop Animation */
+@keyframes gift-lid-open {
+  0% {
+    transform: translateY(0) rotate(0deg);
+  }
+  30% {
+    transform: translateY(3px) rotate(0deg);
+  }
+  60% {
+    transform: translateY(-20px) rotate(-13deg);
+  }
+  80% {
+    transform: translateY(-15px) rotate(-9deg);
+  }
+  100% {
+    transform: translateY(-17px) rotate(-11deg);
+  }
+}
+
+.animate-gift-lid {
+  transform-origin: 24% 65%;
+  animation: gift-lid-open 1.15s cubic-bezier(0.34, 1.56, 0.64, 1) 0.25s both;
+}
+
+@keyframes gift-rays {
+  0% {
+    opacity: 0;
+    transform: scaleY(0.2) translateY(10px);
+  }
+  60% {
+    opacity: 1;
+    transform: scaleY(1.08) translateY(-4px);
+  }
+  100% {
+    opacity: 0.85;
+    transform: scaleY(1) translateY(0);
+  }
+}
+
+.animate-gift-rays {
+  transform-origin: center bottom;
+  animation: gift-rays 1s ease-out 0.55s both;
+}
+
+/* Outro Graphic Bounce */
+@keyframes outro-bounce {
+  0% {
+    opacity: 0;
+    transform: scale(0.55) translateY(36px);
+  }
+  62% {
+    opacity: 1;
+    transform: scale(1.05) translateY(-6px);
+  }
+  82% {
+    transform: scale(0.98) translateY(2px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-outro-bounce {
+  animation: outro-bounce 0.85s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* Subtle CTA shimmer */
+@keyframes cta-shine {
+  0% {
+    transform: translateX(-160%) skewX(-22deg);
+  }
+  100% {
+    transform: translateX(260%) skewX(-22deg);
+  }
+}
+
+.animate-cta-shine {
+  animation: cta-shine 2.8s ease-in-out infinite;
+}
+
+/* 3D Chunky Arabic Extrusion Utility */
+.text-3d-arabic {
+  text-shadow:
+    0 2px 0 #5b21b6,
+    -1px 4px 0 #4c1d95,
+    -2px 6px 0 #3b0764,
+    -3px 8px 0 #2c0a63,
+    -4px 10px 0 #1e0548,
+    0 14px 26px rgba(10, 2, 30, 0.72);
+}
+
+.text-3d-cyan {
+  text-shadow:
+    0 2px 0 #008ca3,
+    -1px 4px 0 #006680,
+    -2px 6px 0 #2e1065,
+    -3px 8px 0 #1e0548,
+    0 12px 26px rgba(0, 240, 255, 0.36);
+}
+
+/* Pause animations cleanly when story player is paused */
+.story-paused *,
+.story-paused *::before,
+.story-paused *::after {
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-slow-spin,
+  .animate-heroic-float,
+  .animate-glint,
+  .animate-cta-shine {
+    animation: none !important;
+  }
+}

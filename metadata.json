@@ -1,0 +1,8 @@
+{
+  "name": "Special Course 2026 Year in Review",
+  "description": "تجربة احتفالية تفاعلية لطلاب سبيشال كورس لعام 2026 — اعرض رحلتك وإنجازاتك وهديتك الخاصة.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
