@@ -37,19 +37,7 @@ export function CelebrationPlayer({
 
   const effectivelyPaused = isPaused || isShareOpen;
 
-  // Manage New Year celebratory shimmer ambience lifecycle
-  useEffect(() => {
-    if (effectivelyPaused) {
-      soundEngine.stopAmbience();
-    } else {
-      soundEngine.startAmbience();
-    }
-    return () => {
-      soundEngine.stopAmbience();
-    };
-  }, [effectivelyPaused]);
-
-  // Play silky whoosh whenever scene changes
+  // Play pure-tone melodic transition glide whenever scene changes
   useEffect(() => {
     if (prevSceneRef.current !== sceneIndex) {
       const dir = sceneIndex > prevSceneRef.current ? 'next' : 'prev';
@@ -229,9 +217,10 @@ export function CelebrationPlayer({
             <div className="flex items-center gap-2">
               <button
                 type="button"
+                onMouseEnter={() => soundEngine.playUiHover()}
                 onClick={() => {
                   soundEngine.unlock();
-                  soundEngine.playUiTap();
+                  soundEngine.playToggleSwitch(isPaused);
                   setIsPaused((p) => !p);
                 }}
                 aria-label={isPaused ? 'تشغيل العرض' : 'إيقاف العرض مؤقتاً'}
@@ -255,6 +244,7 @@ export function CelebrationPlayer({
               {/* Quick Share / Snapshot Card Button */}
               <button
                 type="button"
+                onMouseEnter={() => soundEngine.playUiHover()}
                 onClick={() => {
                   soundEngine.unlock();
                   soundEngine.playCameraShutter();
@@ -272,9 +262,10 @@ export function CelebrationPlayer({
 
               <button
                 type="button"
+                onMouseEnter={() => soundEngine.playUiHover()}
                 onClick={() => {
+                  soundEngine.unlock();
                   soundEngine.playUiTap();
-                  soundEngine.stopAmbience();
                   onExit();
                 }}
                 aria-label="العودة لشاشة الدخول"

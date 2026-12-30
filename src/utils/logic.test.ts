@@ -24,6 +24,7 @@ import {
   wrapArabicTextLines,
 } from './snapshotCard';
 import { getLetterChimeFrequency, PENTATONIC_SCALE_HZ, soundEngine } from './soundEngine';
+import { buildWhatsAppBookingUrl } from '../config';
 
 test('normalizeText standardizes Arabic variants and English casing', () => {
   assert.equal(normalizeText('  أحمد   إبراهيم  آدم  '), 'احمد ابراهيم ادم');
@@ -229,7 +230,12 @@ test('soundEngine manages mute state, subscribers, and SFX calls safely without 
   // All synthesis methods should no-op gracefully when window/AudioContext is absent
   assert.doesNotThrow(() => {
     soundEngine.unlock();
+    soundEngine.playUiHover();
     soundEngine.playUiTap();
+    soundEngine.playToggleSwitch(true);
+    soundEngine.playToggleSwitch(false);
+    soundEngine.playPrimaryCta();
+    soundEngine.playSoftError();
     soundEngine.playWhoosh('in');
     soundEngine.playWhoosh('next');
     soundEngine.playWhoosh('prev');
@@ -246,5 +252,13 @@ test('soundEngine manages mute state, subscribers, and SFX calls safely without 
     soundEngine.stopAmbience();
   });
 });
+
+test('buildWhatsAppBookingUrl targets official Special Course WhatsApp number', () => {
+  const url = buildWhatsAppBookingUrl('ملك طارق', 'اللغة الإنجليزية');
+  assert.ok(url.startsWith('https://wa.me/201091941699?text='));
+  assert.ok(decodeURIComponent(url).includes('ملك طارق'));
+  assert.ok(decodeURIComponent(url).includes('اللغة الإنجليزية'));
+});
+
 
 

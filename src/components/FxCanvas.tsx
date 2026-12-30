@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react';
 import type { SceneIndex } from '../types/student';
-import { soundEngine } from '../utils/soundEngine';
 
 interface FxCanvasProps {
   sceneIndex: SceneIndex;
@@ -313,14 +312,9 @@ export function FxCanvas({ sceneIndex, layer, paused }: FxCanvasProps) {
           sparkle: true,
         });
       }
-
-      if (playAudio && !pausedRef.current) {
-        const pan = width > 0 ? (cx / width) * 2 - 1 : 0;
-        soundEngine.playFireworkBurst(pan, sceneIndex === 2 ? 0.6 : 0.95);
-      }
     };
 
-    const spawnFireworkBurst = (instant = false, playAudio = true) => {
+    const spawnFireworkBurst = (instant = false) => {
       const zone = burstZones[burstCursor % burstZones.length];
       burstCursor++;
       const tx = width * (zone.xMin + Math.random() * (zone.xMax - zone.xMin));
@@ -329,11 +323,8 @@ export function FxCanvas({ sceneIndex, layer, paused }: FxCanvasProps) {
       const palette = palettes[burstCursor % palettes.length];
 
       if (instant) {
-        createExplosion(tx, ty, palette, 38, playAudio);
+        createExplosion(tx, ty, palette, 38, false);
       } else {
-        if (playAudio && !pausedRef.current) {
-          soundEngine.playFireworkLaunch();
-        }
         rockets.push({
           x: tx + (Math.random() - 0.5) * 40,
           y: height * 0.92,
@@ -350,9 +341,9 @@ export function FxCanvas({ sceneIndex, layer, paused }: FxCanvasProps) {
 
     // Immediate opening salvo on Scene 2 & Scene 5 so frame 1 is already electric
     if (hasFireworks && (sceneIndex === 1 || sceneIndex === 4)) {
-      spawnFireworkBurst(true, true);
-      spawnFireworkBurst(true, false);
-      spawnFireworkBurst(true, false);
+      spawnFireworkBurst(true);
+      spawnFireworkBurst(true);
+      spawnFireworkBurst(true);
     }
 
     let rafId = 0;

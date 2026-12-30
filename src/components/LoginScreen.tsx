@@ -24,14 +24,14 @@ export function LoginScreen({ students, onStartCelebration }: LoginScreenProps) 
 
     const cleanedName = nameInput.trim();
     if (!cleanedName) {
-      soundEngine.playUiTap();
+      soundEngine.playSoftError();
       setErrorMessage('من فضلك اكتب اسمك علشان نجهزلك رحلتك في 2026');
       return;
     }
 
     const result = lookupStudentByName(cleanedName, students);
     if (result.status === 'ambiguous') {
-      soundEngine.playUiTap();
+      soundEngine.playSoftError();
       setErrorMessage(
         'لقينا أكتر من طالب بنفس الاسم، اكتب اسمك الثنائي أو الثلاثي عشان نطلعلك كورسك ورحلتك بدقة'
       );
@@ -39,7 +39,7 @@ export function LoginScreen({ students, onStartCelebration }: LoginScreenProps) 
     }
 
     setErrorMessage('');
-    soundEngine.playWhoosh('in');
+    soundEngine.playPrimaryCta();
     onStartCelebration(result.student);
   };
 
@@ -192,6 +192,7 @@ export function LoginScreen({ students, onStartCelebration }: LoginScreenProps) 
             {/* Glowing Primary CTA */}
             <button
               type="submit"
+              onMouseEnter={() => soundEngine.playUiHover()}
               className="group relative mt-1 w-full min-h-[56px] rounded-2xl overflow-hidden bg-gradient-to-l from-[#00F0FF] via-[#3BF4FF] to-[#FFE885] text-[#19053D] font-arabic font-extrabold text-[16px] shadow-[0_10px_30px_rgba(0,240,255,0.42)] hover:brightness-105 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white transition-all cursor-pointer"
             >
               <span

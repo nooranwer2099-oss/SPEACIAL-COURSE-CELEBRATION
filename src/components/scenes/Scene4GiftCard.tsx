@@ -134,9 +134,11 @@ export function Scene4GiftCard({ student, onPauseForAction }: Scene4GiftCardProp
             href={bookingUrl}
             target="_blank"
             rel="noopener noreferrer"
+            onMouseEnter={() => soundEngine.playUiHover()}
             onClick={(e) => {
               e.stopPropagation();
-              soundEngine.playUiTap();
+              soundEngine.unlock();
+              soundEngine.playPrimaryCta();
               onPauseForAction();
             }}
             className="pointer-events-auto group relative mt-1 w-full min-h-[54px] rounded-2xl overflow-hidden bg-gradient-to-l from-[#FFE885] via-[#FFD54F] to-[#F5B027] text-[#1D0644] font-arabic font-extrabold text-[16px] flex items-center justify-center shadow-[0_10px_30px_rgba(255,213,79,0.48)] hover:brightness-105 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white transition-all"

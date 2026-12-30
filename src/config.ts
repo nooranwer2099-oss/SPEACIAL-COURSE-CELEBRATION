@@ -13,8 +13,8 @@ export const APP_CONFIG = {
   OUTRO_GRAPHIC_URL:
     'https://lh3.googleusercontent.com/d/1vu-51e_oxesl513jEUib-GJUHO8tTh59',
 
-  /** Configurable WhatsApp booking number (international format without +) */
-  WHATSAPP_BOOKING_NUMBER: '201000000000',
+  /** Official Special Course WhatsApp booking number (+20 10 91941699) */
+  WHATSAPP_BOOKING_NUMBER: '201091941699',
 
   /** Exact scene auto-advance durations in milliseconds (Scene 5 holds indefinitely) */
   SCENE_DURATIONS_MS: [2500, 4000, 3500, 4200, null] as const,

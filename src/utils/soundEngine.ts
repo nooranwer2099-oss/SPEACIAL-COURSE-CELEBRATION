@@ -1,11 +1,11 @@
 /**
- * Procedural Web Audio API Sound Design Engine for Special Course 2026.
- * Generates 100% synthetic studio-grade sound effects with zero external audio files:
- * - Silky stereo whooshes on scene transitions
- * - Festive New Year firework whistles, cushioned shell pops & sparkling crackles
- * - Magical celestial star twinkles & ascending pentatonic chimes
- * - Crisp tactile touch-button feedback & camera shutter snap
- * - Dreamy, gentle New Year celebration shimmer atmosphere
+ * Pure-Tone Interactive Web Audio API Sound Engine for Special Course 2026.
+ * 100% noise-free (zero white/pink noise buffers, zero background ambience hum).
+ * Generates crisp, tactile, studio-clean UI interaction sound effects:
+ * - Tactile crystal button taps & feather-light hover micro-ticks
+ * - Distinct toggle switch ON/OFF clicks
+ * - Uplifting primary CTA confirmation chimes & gentle validation tones
+ * - Pure harmonic scene transition glides & celebratory reveal chimes
  */
 
 // Warm C-Major Pentatonic frequencies (Hz) spanning C5 -> C7
@@ -32,17 +32,10 @@ class SoundDesignEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
   private compressor: DynamicsCompressorNode | null = null;
-  private pinkNoiseBuffer: AudioBuffer | null = null;
-  private whiteNoiseBuffer: AudioBuffer | null = null;
 
   private muted = false;
   private unlocked = false;
-  private wantsAmbience = false;
-  private ambienceNodes: {
-    gain: GainNode;
-    oscillators: OscillatorNode[];
-    shimmerTimer: number | null;
-  } | null = null;
+  private lastHoverAt = 0;
 
   private listeners = new Set<(muted: boolean) => void>();
 
@@ -72,12 +65,7 @@ class SoundDesignEngine {
     if (this.masterGain && this.ctx) {
       const now = this.ctx.currentTime;
       this.masterGain.gain.cancelScheduledValues(now);
-      this.masterGain.gain.setTargetAtTime(nextMuted ? 0 : 0.85, now, 0.035);
-    }
-    if (nextMuted) {
-      this.teardownAmbienceNodes();
-    } else if (this.wantsAmbience) {
-      this.startAmbience();
+      this.masterGain.gain.setTargetAtTime(nextMuted ? 0 : 0.85, now, 0.025);
     }
     this.notify();
   }
@@ -86,7 +74,7 @@ class SoundDesignEngine {
     this.unlock();
     this.setMuted(!this.muted);
     if (!this.muted) {
-      this.playMagicChime(0.65);
+      this.playToggleSwitch(true);
     }
     return this.muted;
   }
@@ -118,8 +106,7 @@ class SoundDesignEngine {
   }
 
   /**
-   * Unlocks & resumes the Web Audio context cleanly on any user gesture,
-   * automatically starting queued New Year ambience once running.
+   * Unlocks & resumes the Web Audio context cleanly on any user gesture.
    */
   public unlock(): void {
     this.unlocked = true;
@@ -127,24 +114,15 @@ class SoundDesignEngine {
     if (!ctx) return;
 
     if (ctx.state === 'suspended') {
-      ctx
-        .resume()
-        .then(() => {
-          if (this.wantsAmbience && !this.muted && !this.ambienceNodes) {
-            this.startAmbience();
-          }
-        })
-        .catch(() => {
-          // Will resume on next explicit user gesture
-        });
-    } else if (this.wantsAmbience && !this.muted && !this.ambienceNodes) {
-      this.startAmbience();
+      ctx.resume().catch(() => {
+        // Will resume on next explicit user gesture
+      });
     }
   }
 
   /**
-   * Runs an audio synthesis callback once AudioContext is running,
-   * never silently dropping the first sound during async ctx.resume().
+   * Runs a pure-tone synthesis callback once AudioContext is running,
+   * never silently dropping the first interaction sound during async resume.
    */
   private withAudio(fn: (ctx: AudioContext, out: GainNode) => void): void {
     if (this.muted || !this.unlocked) return;
@@ -169,40 +147,34 @@ class SoundDesignEngine {
     }
   }
 
-  private getPinkNoiseBuffer(ctx: AudioContext): AudioBuffer {
-    if (this.pinkNoiseBuffer && this.pinkNoiseBuffer.sampleRate === ctx.sampleRate) {
-      return this.pinkNoiseBuffer;
-    }
-    const length = Math.floor(ctx.sampleRate * 2.0);
-    const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    let b0 = 0, b1 = 0, b2 = 0;
-    for (let i = 0; i < length; i++) {
-      const white = Math.random() * 2 - 1;
-      b0 = 0.997 * b0 + white * 0.029;
-      b1 = 0.985 * b1 + white * 0.032;
-      b2 = 0.95 * b2 + white * 0.048;
-      data[i] = Math.max(-1, Math.min(1, (b0 + b1 + b2 + white * 0.18) * 1.45));
-    }
-    this.pinkNoiseBuffer = buffer;
-    return buffer;
+  /** Feather-light, throttled micro-tick when hovering interactive buttons */
+  public playUiHover(): void {
+    if (this.muted || !this.unlocked) return;
+    const nowMs = Date.now();
+    if (nowMs - this.lastHoverAt < 70) return;
+    this.lastHoverAt = nowMs;
+
+    this.withAudio((ctx, out) => {
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(1240, now);
+      osc.frequency.exponentialRampToValueAtTime(1480, now + 0.022);
+
+      gain.gain.setValueAtTime(0.0006, now);
+      gain.gain.linearRampToValueAtTime(0.032, now + 0.005);
+      gain.gain.exponentialRampToValueAtTime(0.0005, now + 0.035);
+
+      osc.connect(gain);
+      gain.connect(out);
+      osc.start(now);
+      osc.stop(now + 0.04);
+    });
   }
 
-  private getWhiteNoiseBuffer(ctx: AudioContext): AudioBuffer {
-    if (this.whiteNoiseBuffer && this.whiteNoiseBuffer.sampleRate === ctx.sampleRate) {
-      return this.whiteNoiseBuffer;
-    }
-    const length = Math.floor(ctx.sampleRate * 1.0);
-    const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < length; i++) {
-      data[i] = Math.random() * 2 - 1;
-    }
-    this.whiteNoiseBuffer = buffer;
-    return buffer;
-  }
-
-  /** Crisp, tactile touch-button tap sound (crystal click + subtle body) */
+  /** Crisp, tactile touch-button tap sound (pure crystal click + warm body) */
   public playUiTap(): void {
     this.withAudio((ctx, out) => {
       const now = ctx.currentTime;
@@ -210,21 +182,21 @@ class SoundDesignEngine {
       const osc = ctx.createOscillator();
       const body = ctx.createOscillator();
       const gain = ctx.createGain();
+      const bodyGain = ctx.createGain();
 
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(1040, now);
-      osc.frequency.exponentialRampToValueAtTime(1560, now + 0.04);
+      osc.frequency.setValueAtTime(980, now);
+      osc.frequency.exponentialRampToValueAtTime(1480, now + 0.036);
 
       body.type = 'triangle';
-      body.frequency.setValueAtTime(340, now);
-      body.frequency.exponentialRampToValueAtTime(190, now + 0.045);
+      body.frequency.setValueAtTime(360, now);
+      body.frequency.exponentialRampToValueAtTime(210, now + 0.042);
 
-      const bodyGain = ctx.createGain();
-      bodyGain.gain.setValueAtTime(0.35, now);
+      bodyGain.gain.setValueAtTime(0.32, now);
 
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.14, now + 0.006);
-      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.085);
+      gain.gain.setValueAtTime(0.0008, now);
+      gain.gain.linearRampToValueAtTime(0.15, now + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.0007, now + 0.075);
 
       osc.connect(gain);
       body.connect(bodyGain);
@@ -233,107 +205,205 @@ class SoundDesignEngine {
 
       osc.start(now);
       body.start(now);
-      osc.stop(now + 0.095);
-      body.stop(now + 0.095);
+      osc.stop(now + 0.085);
+      body.stop(now + 0.085);
     });
   }
 
-  /** Silky cinematic air whoosh for scene transitions and launching the show */
+  /** Clean two-note tactile switch click for toggles, format pills, and theme chips */
+  public playToggleSwitch(enabled = true): void {
+    this.withAudio((ctx, out) => {
+      const now = ctx.currentTime;
+      const notes = enabled ? [659.25, 1046.5] : [880.0, 587.33];
+
+      notes.forEach((freq, idx) => {
+        const t = now + idx * 0.045;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t);
+
+        gain.gain.setValueAtTime(0.0008, t);
+        gain.gain.linearRampToValueAtTime(idx === 0 ? 0.11 : 0.13, t + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.0006, t + 0.11);
+
+        osc.connect(gain);
+        gain.connect(out);
+        osc.start(t);
+        osc.stop(t + 0.12);
+      });
+    });
+  }
+
+  /** Uplifting crystalline 3-note pop for primary CTAs (Launch, Gift, Replay) */
+  public playPrimaryCta(): void {
+    this.withAudio((ctx, out) => {
+      const now = ctx.currentTime;
+      const triad = [587.33, 880.0, 1174.66];
+      triad.forEach((freq, idx) => {
+        const t = now + idx * 0.042;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = idx === 2 ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(freq, t);
+
+        gain.gain.setValueAtTime(0.0008, t);
+        gain.gain.linearRampToValueAtTime(0.12, t + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0006, t + 0.26);
+
+        osc.connect(gain);
+        gain.connect(out);
+        osc.start(t);
+        osc.stop(t + 0.28);
+      });
+    });
+  }
+
+  /** Gentle muted wooden double-tap for inline validation feedback (never harsh) */
+  public playSoftError(): void {
+    this.withAudio((ctx, out) => {
+      const now = ctx.currentTime;
+      [330, 262].forEach((freq, idx) => {
+        const t = now + idx * 0.075;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, t);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.88, t + 0.08);
+
+        gain.gain.setValueAtTime(0.0008, t);
+        gain.gain.linearRampToValueAtTime(0.11, t + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.0006, t + 0.11);
+
+        osc.connect(gain);
+        gain.connect(out);
+        osc.start(t);
+        osc.stop(t + 0.12);
+      });
+    });
+  }
+
+  /** Pure-tone silky melodic transition glide (ZERO static or noise hiss) */
   public playWhoosh(direction: 'in' | 'next' | 'prev' = 'next'): void {
     this.withAudio((ctx, out) => {
       const now = ctx.currentTime;
+      const startFreq = direction === 'prev' ? 784 : direction === 'in' ? 440 : 523.25;
+      const endFreq = direction === 'prev' ? 523.25 : direction === 'in' ? 1046.5 : 784;
+      const dur = direction === 'in' ? 0.26 : 0.16;
 
-      const src = ctx.createBufferSource();
-      src.buffer = this.getPinkNoiseBuffer(ctx);
-
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'bandpass';
-      filter.Q.setValueAtTime(2.2, now);
-
-      const startFreq = direction === 'prev' ? 1650 : 240;
-      const peakFreq = direction === 'in' ? 2750 : 2100;
-      const endFreq = direction === 'prev' ? 260 : 420;
-      const dur = direction === 'in' ? 0.56 : 0.36;
-
-      filter.frequency.setValueAtTime(startFreq, now);
-      filter.frequency.exponentialRampToValueAtTime(peakFreq, now + dur * 0.42);
-      filter.frequency.exponentialRampToValueAtTime(endFreq, now + dur);
-
+      const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(direction === 'in' ? 0.36 : 0.25, now + dur * 0.34);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
 
-      // Subtle stereo sweep for spacious feel
-      const targetNode: AudioNode =
-        typeof ctx.createStereoPanner === 'function'
-          ? (() => {
-              const panner = ctx.createStereoPanner();
-              const panStart = direction === 'prev' ? 0.45 : -0.45;
-              panner.pan.setValueAtTime(panStart, now);
-              panner.pan.linearRampToValueAtTime(-panStart, now + dur);
-              panner.connect(out);
-              return panner;
-            })()
-          : out;
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(startFreq, now);
+      osc.frequency.exponentialRampToValueAtTime(endFreq, now + dur);
 
-      src.connect(filter);
-      filter.connect(gain);
-      gain.connect(targetNode);
+      gain.gain.setValueAtTime(0.0006, now);
+      gain.gain.linearRampToValueAtTime(direction === 'in' ? 0.1 : 0.075, now + dur * 0.35);
+      gain.gain.exponentialRampToValueAtTime(0.0005, now + dur);
 
-      src.start(now);
-      src.stop(now + dur + 0.05);
+      osc.connect(gain);
+      gain.connect(out);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
 
-      // Magical sparkle tail on launch whoosh
       if (direction === 'in') {
-        this.playMagicChime(0.75, 0.14);
+        this.playMagicChime(0.65, 0.08);
       }
     });
   }
 
-  /** Delicate celestial star twinkle shimmer (celesta/bell harmonic) */
-  public playStarTwinkle(intensity = 0.75, delaySec = 0): void {
+  /** Delicate pure-tone celestial star twinkle (celesta harmonic, zero noise) */
+  public playStarTwinkle(intensity = 0.6, delaySec = 0): void {
     this.withAudio((ctx, out) => {
       const start = ctx.currentTime + delaySec;
       const baseFreq =
         PENTATONIC_SCALE_HZ[5 + Math.floor(Math.random() * (PENTATONIC_SCALE_HZ.length - 5))];
 
-      [1, 2.0, 3.01].forEach((harmonic, idx) => {
+      [1, 2.0].forEach((harmonic, idx) => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
-        osc.type = idx === 0 ? 'sine' : 'triangle';
+        osc.type = 'sine';
         osc.frequency.setValueAtTime(baseFreq * harmonic, start);
 
-        const peak = (0.095 * intensity) / (idx + 1);
-        const decay = idx === 0 ? 0.58 : 0.26;
+        const peak = (0.075 * intensity) / (idx + 1);
+        const decay = idx === 0 ? 0.42 : 0.2;
 
         gain.gain.setValueAtTime(0.0005, start);
-        gain.gain.linearRampToValueAtTime(peak, start + 0.012);
+        gain.gain.linearRampToValueAtTime(peak, start + 0.01);
         gain.gain.exponentialRampToValueAtTime(0.0005, start + decay);
 
         osc.connect(gain);
         gain.connect(out);
         osc.start(start);
-        osc.stop(start + decay + 0.03);
+        osc.stop(start + decay + 0.02);
       });
     });
   }
 
-  /** Magical 3-note fairy/celesta sparkle chime for celebratory moments */
-  public playMagicChime(intensity = 0.8, delaySec = 0): void {
+  /** Magical pure-tone sparkle chime for celebratory actions (download, copy, reveal) */
+  public playMagicChime(intensity = 0.75, delaySec = 0): void {
     this.withAudio((ctx, out) => {
       const start = ctx.currentTime + delaySec;
       const triad = [1046.5, 1318.51, 1567.98, 2093.0];
       triad.forEach((freq, idx) => {
-        const t = start + idx * 0.048;
+        const t = start + idx * 0.045;
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
-        osc.type = idx % 2 === 0 ? 'sine' : 'triangle';
+        osc.type = 'sine';
         osc.frequency.setValueAtTime(freq, t);
 
         gain.gain.setValueAtTime(0.0005, t);
-        gain.gain.linearRampToValueAtTime(0.085 * intensity, t + 0.014);
-        gain.gain.exponentialRampToValueAtTime(0.0006, t + 0.55);
+        gain.gain.linearRampToValueAtTime(0.075 * intensity, t + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0005, t + 0.42);
+
+        osc.connect(gain);
+        gain.connect(out);
+        osc.start(t);
+        osc.stop(t + 0.45);
+      });
+    });
+  }
+
+  /** Staggered pure-tone marimba-crystal pop synced to each 3D pixel letter landing */
+  public playLetterPop(letterIndex: number, delaySec = 0): void {
+    this.withAudio((ctx, out) => {
+      const start = ctx.currentTime + delaySec;
+      const freq = getLetterChimeFrequency(letterIndex);
+
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq * 0.95, start);
+      osc.frequency.exponentialRampToValueAtTime(freq, start + 0.024);
+
+      gain.gain.setValueAtTime(0.0008, start);
+      gain.gain.linearRampToValueAtTime(0.095, start + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0006, start + 0.2);
+
+      osc.connect(gain);
+      gain.connect(out);
+      osc.start(start);
+      osc.stop(start + 0.22);
+    });
+  }
+
+  /** Pure-tone sunburst arpeggio chime (zero hiss or noise layer) */
+  public playSunburstShimmer(delaySec = 0): void {
+    this.withAudio((ctx, out) => {
+      const start = ctx.currentTime + delaySec;
+      const notes = [1046.5, 1318.51, 1567.98, 2093.0];
+      notes.forEach((freq, i) => {
+        const t = start + i * 0.048;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t);
+
+        gain.gain.setValueAtTime(0.0008, t);
+        gain.gain.linearRampToValueAtTime(0.068, t + 0.016);
+        gain.gain.exponentialRampToValueAtTime(0.0005, t + 0.55);
 
         osc.connect(gain);
         gain.connect(out);
@@ -343,225 +413,26 @@ class SoundDesignEngine {
     });
   }
 
-  /** Staggered musical marimba-crystal pop synced to each 3D pixel letter landing */
-  public playLetterPop(letterIndex: number, delaySec = 0): void {
+  /** Warm celebratory trophy chord chime (Scene 3, pure sine/triangle only) */
+  public playTrophyFanfare(cefrStepCount = 0): void {
     this.withAudio((ctx, out) => {
-      const start = ctx.currentTime + delaySec;
-      const freq = getLetterChimeFrequency(letterIndex);
-
-      const osc = ctx.createOscillator();
-      const overtone = ctx.createOscillator();
-      const gain = ctx.createGain();
-
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(freq * 0.94, start);
-      osc.frequency.exponentialRampToValueAtTime(freq, start + 0.028);
-
-      overtone.type = 'sine';
-      overtone.frequency.setValueAtTime(freq * 2, start);
-
-      const overtoneGain = ctx.createGain();
-      overtoneGain.gain.setValueAtTime(0.26, start);
-
-      gain.gain.setValueAtTime(0.001, start);
-      gain.gain.linearRampToValueAtTime(0.14, start + 0.01);
-      gain.gain.exponentialRampToValueAtTime(0.0008, start + 0.25);
-
-      osc.connect(gain);
-      overtone.connect(overtoneGain);
-      overtoneGain.connect(gain);
-      gain.connect(out);
-
-      osc.start(start);
-      overtone.start(start);
-      osc.stop(start + 0.28);
-      overtone.stop(start + 0.28);
-    });
-  }
-
-  /** Golden-white sunburst flare + diagonal glossy light sweep arpeggio */
-  public playSunburstShimmer(delaySec = 0): void {
-    this.withAudio((ctx, out) => {
-      const start = ctx.currentTime + delaySec;
-
-      const notes = [1046.5, 1318.51, 1567.98, 1975.53, 2349.32];
-      notes.forEach((freq, i) => {
-        const t = start + i * 0.045;
+      const now = ctx.currentTime;
+      const chord = [523.25, 659.25, 783.99, 1046.5];
+      chord.forEach((freq, i) => {
+        const t = now + i * 0.06;
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.type = 'sine';
         osc.frequency.setValueAtTime(freq, t);
 
-        gain.gain.setValueAtTime(0.001, t);
-        gain.gain.linearRampToValueAtTime(0.095, t + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.0007, t + 0.78);
+        gain.gain.setValueAtTime(0.0008, t);
+        gain.gain.linearRampToValueAtTime(0.085, t + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0006, t + 0.65);
 
         osc.connect(gain);
         gain.connect(out);
         osc.start(t);
-        osc.stop(t + 0.82);
-      });
-
-      const src = ctx.createBufferSource();
-      src.buffer = this.getPinkNoiseBuffer(ctx);
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'highpass';
-      filter.frequency.setValueAtTime(3000, start);
-      filter.frequency.exponentialRampToValueAtTime(6800, start + 0.48);
-
-      const nGain = ctx.createGain();
-      nGain.gain.setValueAtTime(0.001, start);
-      nGain.gain.linearRampToValueAtTime(0.09, start + 0.14);
-      nGain.gain.exponentialRampToValueAtTime(0.0008, start + 0.55);
-
-      src.connect(filter);
-      filter.connect(nGain);
-      nGain.connect(out);
-      src.start(start);
-      src.stop(start + 0.6);
-    });
-  }
-
-  /** Soft firework rocket ascending whistle */
-  public playFireworkLaunch(): void {
-    this.withAudio((ctx, out) => {
-      const now = ctx.currentTime;
-
-      const src = ctx.createBufferSource();
-      src.buffer = this.getPinkNoiseBuffer(ctx);
-
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'bandpass';
-      filter.Q.setValueAtTime(6.5, now);
-      filter.frequency.setValueAtTime(580, now);
-      filter.frequency.exponentialRampToValueAtTime(2400, now + 0.34);
-
-      const gain = ctx.createGain();
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.11, now + 0.08);
-      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.38);
-
-      src.connect(filter);
-      filter.connect(gain);
-      gain.connect(out);
-      src.start(now);
-      src.stop(now + 0.4);
-    });
-  }
-
-  /** Crisp, festive firework pop + multi-spark New Year ember crackle */
-  public playFireworkBurst(pan = 0, scale = 1): void {
-    this.withAudio((ctx, out) => {
-      const now = ctx.currentTime;
-
-      const targetNode: AudioNode =
-        typeof ctx.createStereoPanner === 'function'
-          ? (() => {
-              const panner = ctx.createStereoPanner();
-              panner.pan.setValueAtTime(Math.max(-0.8, Math.min(0.8, pan)), now);
-              panner.connect(out);
-              return panner;
-            })()
-          : out;
-
-      // 1. Cushioned warm low shell pop
-      const popOsc = ctx.createOscillator();
-      const popGain = ctx.createGain();
-      popOsc.type = 'sine';
-      popOsc.frequency.setValueAtTime(175 + Math.random() * 45, now);
-      popOsc.frequency.exponentialRampToValueAtTime(40, now + 0.17);
-
-      popGain.gain.setValueAtTime(0.001, now);
-      popGain.gain.linearRampToValueAtTime(0.32 * scale, now + 0.006);
-      popGain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-
-      popOsc.connect(popGain);
-      popGain.connect(targetNode);
-      popOsc.start(now);
-      popOsc.stop(now + 0.24);
-
-      // 2. Airy burst bloom
-      const burstSrc = ctx.createBufferSource();
-      burstSrc.buffer = this.getPinkNoiseBuffer(ctx);
-      const burstFilter = ctx.createBiquadFilter();
-      burstFilter.type = 'bandpass';
-      burstFilter.Q.setValueAtTime(1.0, now);
-      burstFilter.frequency.setValueAtTime(2100, now);
-      burstFilter.frequency.exponentialRampToValueAtTime(520, now + 0.36);
-
-      const burstGain = ctx.createGain();
-      burstGain.gain.setValueAtTime(0.001, now);
-      burstGain.gain.linearRampToValueAtTime(0.24 * scale, now + 0.012);
-      burstGain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
-
-      burstSrc.connect(burstFilter);
-      burstFilter.connect(burstGain);
-      burstGain.connect(targetNode);
-      burstSrc.start(now);
-      burstSrc.stop(now + 0.44);
-
-      // 3. Crisp high-frequency festive firework crackles + sparkling ember chimes
-      const whiteBuf = this.getWhiteNoiseBuffer(ctx);
-      for (let i = 0; i < 6; i++) {
-        const t = now + 0.065 + i * 0.052 + Math.random() * 0.038;
-
-        // Crisp micro-crackle snap
-        const snapSrc = ctx.createBufferSource();
-        snapSrc.buffer = whiteBuf;
-        const snapFilter = ctx.createBiquadFilter();
-        snapFilter.type = 'highpass';
-        snapFilter.frequency.setValueAtTime(3600 + Math.random() * 2400, t);
-
-        const snapGain = ctx.createGain();
-        snapGain.gain.setValueAtTime(0.0005, t);
-        snapGain.gain.linearRampToValueAtTime(0.075 * scale, t + 0.003);
-        snapGain.gain.exponentialRampToValueAtTime(0.0005, t + 0.036);
-
-        snapSrc.connect(snapFilter);
-        snapFilter.connect(snapGain);
-        snapGain.connect(targetNode);
-        snapSrc.start(t, Math.random() * 0.4, 0.045);
-
-        // Delicate star chime glint
-        if (i % 2 === 0) {
-          const sparkOsc = ctx.createOscillator();
-          const sparkGain = ctx.createGain();
-          sparkOsc.type = 'triangle';
-          sparkOsc.frequency.setValueAtTime(1900 + Math.random() * 2200, t);
-
-          sparkGain.gain.setValueAtTime(0.0005, t);
-          sparkGain.gain.linearRampToValueAtTime(0.04 * scale, t + 0.005);
-          sparkGain.gain.exponentialRampToValueAtTime(0.0005, t + 0.08);
-
-          sparkOsc.connect(sparkGain);
-          sparkGain.connect(targetNode);
-          sparkOsc.start(t);
-          sparkOsc.stop(t + 0.09);
-        }
-      }
-    });
-  }
-
-  /** Warm celebratory trophy & achievement chord chime (Scene 3) */
-  public playTrophyFanfare(cefrStepCount = 0): void {
-    this.withAudio((ctx, out) => {
-      const now = ctx.currentTime;
-      const chord = [523.25, 659.25, 783.99, 1174.66];
-      chord.forEach((freq, i) => {
-        const t = now + i * 0.065;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(freq, t);
-
-        gain.gain.setValueAtTime(0.001, t);
-        gain.gain.linearRampToValueAtTime(0.11, t + 0.025);
-        gain.gain.exponentialRampToValueAtTime(0.0008, t + 0.9);
-
-        osc.connect(gain);
-        gain.connect(out);
-        osc.start(t);
-        osc.stop(t + 0.95);
+        osc.stop(t + 0.68);
       });
 
       for (let i = 0; i < cefrStepCount; i++) {
@@ -570,154 +441,90 @@ class SoundDesignEngine {
     });
   }
 
-  /** Magical gift box lid pop & shimmering harp glissando (Scene 4) */
+  /** Pure-tone gift box pop & harp glissando (Scene 4) */
   public playGiftOpen(): void {
     this.withAudio((ctx, out) => {
       const now = ctx.currentTime;
-
-      const popStart = now + 0.25;
+      const popStart = now + 0.22;
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(280, popStart);
-      osc.frequency.exponentialRampToValueAtTime(780, popStart + 0.09);
+      osc.frequency.setValueAtTime(320, popStart);
+      osc.frequency.exponentialRampToValueAtTime(780, popStart + 0.08);
 
-      gain.gain.setValueAtTime(0.001, popStart);
-      gain.gain.linearRampToValueAtTime(0.18, popStart + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.001, popStart + 0.15);
+      gain.gain.setValueAtTime(0.0008, popStart);
+      gain.gain.linearRampToValueAtTime(0.12, popStart + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0006, popStart + 0.13);
 
       osc.connect(gain);
       gain.connect(out);
       osc.start(popStart);
-      osc.stop(popStart + 0.17);
+      osc.stop(popStart + 0.15);
 
-      const notes = [659.25, 783.99, 1046.5, 1318.51, 1567.98, 2093.0];
+      const notes = [659.25, 783.99, 1046.5, 1318.51, 1567.98];
       notes.forEach((freq, idx) => {
-        const t = now + 0.36 + idx * 0.055;
+        const t = now + 0.32 + idx * 0.05;
         const chime = ctx.createOscillator();
         const cGain = ctx.createGain();
         chime.type = 'sine';
         chime.frequency.setValueAtTime(freq, t);
 
-        cGain.gain.setValueAtTime(0.001, t);
-        cGain.gain.linearRampToValueAtTime(0.095, t + 0.014);
-        cGain.gain.exponentialRampToValueAtTime(0.0007, t + 0.68);
+        cGain.gain.setValueAtTime(0.0008, t);
+        cGain.gain.linearRampToValueAtTime(0.075, t + 0.012);
+        cGain.gain.exponentialRampToValueAtTime(0.0006, t + 0.48);
 
         chime.connect(cGain);
         cGain.connect(out);
         chime.start(t);
-        chime.stop(t + 0.72);
+        chime.stop(t + 0.52);
       });
     });
   }
 
-  /** Crisp camera snapshot click + magical chime confirmation */
+  /** Crisp pure-tone camera snap click + confirmation chime (zero white noise) */
   public playCameraShutter(): void {
     this.withAudio((ctx, out) => {
       const now = ctx.currentTime;
-      [0, 0.045].forEach((offset, idx) => {
-        const src = ctx.createBufferSource();
-        src.buffer = this.getWhiteNoiseBuffer(ctx);
-        const filter = ctx.createBiquadFilter();
-        filter.type = 'bandpass';
-        filter.frequency.setValueAtTime(idx === 0 ? 3100 : 2100, now + offset);
-        filter.Q.setValueAtTime(2.0, now + offset);
-
-        const gain = ctx.createGain();
-        gain.gain.setValueAtTime(0.001, now + offset);
-        gain.gain.linearRampToValueAtTime(0.24, now + offset + 0.004);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.04);
-
-        src.connect(filter);
-        filter.connect(gain);
-        gain.connect(out);
-        src.start(now + offset);
-        src.stop(now + offset + 0.05);
-      });
-
-      this.playMagicChime(0.75, 0.09);
-    });
-  }
-
-  /** Soft, airy New Year celebratory shimmer atmosphere pad */
-  public startAmbience(): void {
-    this.wantsAmbience = true;
-    if (this.ambienceNodes || this.muted) return;
-
-    this.withAudio((ctx, out) => {
-      if (this.ambienceNodes || this.muted || !this.wantsAmbience) return;
-      const now = ctx.currentTime;
-
-      const padGain = ctx.createGain();
-      padGain.gain.setValueAtTime(0.0001, now);
-      padGain.gain.linearRampToValueAtTime(0.058, now + 1.1);
-
-      const lowpass = ctx.createBiquadFilter();
-      lowpass.type = 'lowpass';
-      lowpass.frequency.setValueAtTime(860, now);
-
-      lowpass.connect(padGain);
-      padGain.connect(out);
-
-      const freqs = [130.81, 196.0, 293.66, 329.63];
-      const oscillators: OscillatorNode[] = freqs.map((f, idx) => {
+      [
+        { offset: 0, startF: 1850, endF: 920 },
+        { offset: 0.048, startF: 1420, endF: 2100 },
+      ].forEach(({ offset, startF, endF }) => {
+        const t = now + offset;
         const osc = ctx.createOscillator();
-        osc.type = idx < 2 ? 'sine' : 'triangle';
-        osc.frequency.setValueAtTime(f, now);
-        osc.detune.setValueAtTime((idx - 1.5) * 3.5, now);
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(startF, t);
+        osc.frequency.exponentialRampToValueAtTime(endF, t + 0.032);
 
-        const individualGain = ctx.createGain();
-        individualGain.gain.setValueAtTime(idx < 2 ? 0.35 : 0.17, now);
+        gain.gain.setValueAtTime(0.0008, t);
+        gain.gain.linearRampToValueAtTime(0.14, t + 0.004);
+        gain.gain.exponentialRampToValueAtTime(0.0006, t + 0.042);
 
-        osc.connect(individualGain);
-        individualGain.connect(lowpass);
-        osc.start(now);
-        return osc;
+        osc.connect(gain);
+        gain.connect(out);
+        osc.start(t);
+        osc.stop(t + 0.048);
       });
 
-      const shimmerTimer = window.setInterval(() => {
-        if (!this.muted && this.wantsAmbience) {
-          this.playStarTwinkle(0.42);
-        }
-      }, 1750);
-
-      this.ambienceNodes = { gain: padGain, oscillators, shimmerTimer };
+      this.playMagicChime(0.65, 0.09);
     });
   }
 
-  private teardownAmbienceNodes(): void {
-    if (!this.ambienceNodes) return;
-    const { gain, oscillators, shimmerTimer } = this.ambienceNodes;
-    this.ambienceNodes = null;
+  /** Kept as clean no-ops: zero continuous background drone or noise */
+  public playFireworkLaunch(): void {
+    // Intentionally silent to keep background 100% noise-free
+  }
 
-    if (shimmerTimer !== null) {
-      window.clearInterval(shimmerTimer);
-    }
+  public playFireworkBurst(_pan = 0, _scale = 1): void {
+    // Intentionally silent to keep background 100% noise-free
+  }
 
-    if (this.ctx) {
-      const now = this.ctx.currentTime;
-      try {
-        gain.gain.cancelScheduledValues(now);
-        gain.gain.setTargetAtTime(0.0001, now, 0.1);
-      } catch {
-        // Ignore teardown errors
-      }
-      window.setTimeout(() => {
-        oscillators.forEach((osc) => {
-          try {
-            osc.stop();
-            osc.disconnect();
-          } catch {
-            // Already stopped
-          }
-        });
-      }, 280);
-    }
+  public startAmbience(): void {
+    // Intentionally silent: zero background drone/noise
   }
 
   public stopAmbience(): void {
-    this.wantsAmbience = false;
-    this.teardownAmbienceNodes();
+    // Intentionally silent
   }
 }
 

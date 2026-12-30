@@ -92,14 +92,14 @@ export function ShareCardModal({ student, isOpen, onClose }: ShareCardModalProps
   const handleSelectFormat = (next: SnapshotFormat) => {
     if (next === format) return;
     soundEngine.unlock();
-    soundEngine.playUiTap();
+    soundEngine.playToggleSwitch(next === 'story');
     setFormat(next);
   };
 
   const handleSelectTheme = (next: SnapshotThemeId) => {
     if (next === theme) return;
     soundEngine.unlock();
-    soundEngine.playUiTap();
+    soundEngine.playToggleSwitch(true);
     setTheme(next);
   };
 
@@ -327,6 +327,7 @@ export function ShareCardModal({ student, isOpen, onClose }: ShareCardModalProps
               <button
                 type="button"
                 disabled={isRendering || !previewUrl}
+                onMouseEnter={() => soundEngine.playUiHover()}
                 onClick={handleDownload}
                 className="w-full min-h-[52px] rounded-2xl bg-gradient-to-l from-[#00F0FF] via-[#3BF4FF] to-[#FFE885] text-[#19053D] font-arabic font-extrabold text-[15px] flex items-center justify-center gap-2 shadow-[0_10px_28px_rgba(0,240,255,0.35)] hover:brightness-105 active:scale-[0.98] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white transition-all cursor-pointer whitespace-nowrap"
               >
@@ -348,6 +349,7 @@ export function ShareCardModal({ student, isOpen, onClose }: ShareCardModalProps
                 <button
                   type="button"
                   disabled={isRendering || !previewUrl}
+                  onMouseEnter={() => soundEngine.playUiHover()}
                   onClick={handleCopyImage}
                   className="min-h-[46px] px-4 rounded-2xl bg-white/10 hover:bg-white/18 border border-[#FFD54F]/55 text-[#FFE885] font-arabic font-extrabold text-[13.5px] flex items-center justify-center gap-2 active:scale-[0.98] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFD54F] transition-all cursor-pointer whitespace-nowrap"
                 >
@@ -366,6 +368,7 @@ export function ShareCardModal({ student, isOpen, onClose }: ShareCardModalProps
 
                 <button
                   type="button"
+                  onMouseEnter={() => soundEngine.playUiHover()}
                   onClick={handleCopyCaption}
                   className="min-h-[46px] px-4 rounded-2xl bg-white/8 hover:bg-white/15 border border-white/22 text-white font-arabic font-bold text-[13.5px] flex items-center justify-center gap-2 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00F0FF] transition-all cursor-pointer whitespace-nowrap"
                 >

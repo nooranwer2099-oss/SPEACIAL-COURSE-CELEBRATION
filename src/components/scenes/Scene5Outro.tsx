@@ -95,6 +95,7 @@ export function Scene5Outro({
             {/* Share / Download 2026 Snapshot Card CTA */}
             <button
               type="button"
+              onMouseEnter={() => soundEngine.playUiHover()}
               onClick={(e) => {
                 e.stopPropagation();
                 soundEngine.unlock();
@@ -112,9 +113,11 @@ export function Scene5Outro({
               href={bookingUrl}
               target="_blank"
               rel="noopener noreferrer"
+              onMouseEnter={() => soundEngine.playUiHover()}
               onClick={(e) => {
                 e.stopPropagation();
-                soundEngine.playUiTap();
+                soundEngine.unlock();
+                soundEngine.playPrimaryCta();
               }}
               className="w-full min-h-[48px] rounded-2xl bg-gradient-to-l from-[#FFE885] via-[#FFD54F] to-[#F5B027] text-[#1D0644] font-arabic font-extrabold text-[15px] flex items-center justify-center shadow-[0_8px_24px_rgba(255,213,79,0.42)] hover:brightness-105 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white transition-all whitespace-nowrap"
             >
@@ -125,10 +128,11 @@ export function Scene5Outro({
             <div className="w-full grid grid-cols-2 gap-2.5">
               <button
                 type="button"
+                onMouseEnter={() => soundEngine.playUiHover()}
                 onClick={(e) => {
                   e.stopPropagation();
                   soundEngine.unlock();
-                  soundEngine.playWhoosh('in');
+                  soundEngine.playPrimaryCta();
                   onReplay();
                 }}
                 className="min-h-[46px] rounded-2xl bg-[#00F0FF]/15 hover:bg-[#00F0FF]/25 border border-[#00F0FF]/55 text-white font-arabic font-bold text-[13.5px] flex items-center justify-center active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00F0FF] transition-all cursor-pointer whitespace-nowrap"
@@ -137,8 +141,10 @@ export function Scene5Outro({
               </button>
               <button
                 type="button"
+                onMouseEnter={() => soundEngine.playUiHover()}
                 onClick={(e) => {
                   e.stopPropagation();
+                  soundEngine.unlock();
                   soundEngine.playUiTap();
                   onChangeName();
                 }}
