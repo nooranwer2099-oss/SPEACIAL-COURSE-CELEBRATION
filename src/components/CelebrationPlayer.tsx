@@ -1,16 +1,20 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Camera, Pause, Play, X } from 'lucide-react';
 import { APP_CONFIG } from '../config';
 import type { CelebrationStudent, SceneIndex } from '../types/student';
 import { soundEngine } from '../utils/soundEngine';
 import { FxCanvas } from './FxCanvas';
-import { ShareCardModal } from './ShareCardModal';
 import { SoundToggleButton } from './SoundToggleButton';
 import { Scene1Opener } from './scenes/Scene1Opener';
 import { Scene2NameReveal } from './scenes/Scene2NameReveal';
 import { Scene3Achievement } from './scenes/Scene3Achievement';
 import { Scene4GiftCard } from './scenes/Scene4GiftCard';
 import { Scene5Outro } from './scenes/Scene5Outro';
+
+const loadShareCardModal = () =>
+  import('./ShareCardModal').then((m) => ({ default: m.ShareCardModal }));
+
+const ShareCardModal = lazy(loadShareCardModal);
 
 interface CelebrationPlayerProps {
   student: CelebrationStudent;
@@ -43,6 +47,20 @@ export function CelebrationPlayer({
       const dir = sceneIndex > prevSceneRef.current ? 'next' : 'prev';
       soundEngine.playWhoosh(dir);
       prevSceneRef.current = sceneIndex;
+    }
+  }, [sceneIndex]);
+
+  // Warm-cache Scene 5 outro artwork and ShareCardModal chunk so finale & card studio open instantly
+  useEffect(() => {
+    const img = new Image();
+    img.referrerPolicy = 'no-referrer';
+    img.decoding = 'async';
+    img.src = APP_CONFIG.OUTRO_GRAPHIC_URL;
+  }, []);
+
+  useEffect(() => {
+    if (sceneIndex >= 3) {
+      void loadShareCardModal();
     }
   }, [sceneIndex]);
 
@@ -244,7 +262,10 @@ export function CelebrationPlayer({
               {/* Quick Share / Snapshot Card Button */}
               <button
                 type="button"
-                onMouseEnter={() => soundEngine.playUiHover()}
+                onMouseEnter={() => {
+                  soundEngine.playUiHover();
+                  void loadShareCardModal();
+                }}
                 onClick={() => {
                   soundEngine.unlock();
                   soundEngine.playCameraShutter();
@@ -339,12 +360,16 @@ export function CelebrationPlayer({
         paused={effectivelyPaused}
       />
 
-      {/* Social-Shareable 2026 Snapshot Card Modal */}
-      <ShareCardModal
-        student={student}
-        isOpen={isShareOpen}
-        onClose={() => setIsShareOpen(false)}
-      />
+      {/* Social-Shareable 2026 Snapshot Card Modal (Lazy-Loaded) */}
+      {isShareOpen && (
+        <Suspense fallback={null}>
+          <ShareCardModal
+            student={student}
+            isOpen={isShareOpen}
+            onClose={() => setIsShareOpen(false)}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

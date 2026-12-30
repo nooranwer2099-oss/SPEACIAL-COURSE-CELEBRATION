@@ -260,5 +260,11 @@ test('buildWhatsAppBookingUrl targets official Special Course WhatsApp number', 
   assert.ok(decodeURIComponent(url).includes('اللغة الإنجليزية'));
 });
 
+test('readCachedStudents returns null gracefully outside browser environment', async () => {
+  const { readCachedStudents } = await import('./csvParser');
+  assert.equal(readCachedStudents(), null);
+});
+
+
 
 

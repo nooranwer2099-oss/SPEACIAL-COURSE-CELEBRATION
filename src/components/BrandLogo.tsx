@@ -33,6 +33,8 @@ export function BrandLogo({ size = 'md', className = '' }: BrandLogoProps) {
           src={APP_CONFIG.LOGO_URL}
           alt="شعار سبيشال كورس — Special Course"
           referrerPolicy="no-referrer"
+          decoding="async"
+          fetchPriority="high"
           onError={() => setImgFailed(true)}
           className={`${heightClass} w-auto max-w-[165px] object-contain select-none`}
         />

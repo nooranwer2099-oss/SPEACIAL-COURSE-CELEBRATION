@@ -1,12 +1,16 @@
-import { useEffect, useState } from 'react';
-import { CelebrationPlayer } from './components/CelebrationPlayer';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { LoginScreen } from './components/LoginScreen';
 import { PhoneFrame } from './components/PhoneFrame';
 import { FALLBACK_STUDENTS } from './data/fallbackStudents';
 import type { CelebrationStudent, SceneIndex, StudentRecord } from './types/student';
-import { loadStudentDatabase } from './utils/csvParser';
+import { loadStudentDatabase, readCachedStudents } from './utils/csvParser';
 import { resolveCelebrationStudent } from './utils/studentMatcher';
 import { soundEngine } from './utils/soundEngine';
+
+const loadCelebrationPlayer = () =>
+  import('./components/CelebrationPlayer').then((m) => ({ default: m.CelebrationPlayer }));
+
+const CelebrationPlayer = lazy(loadCelebrationPlayer);
 
 function getInitialQueryState(): {
   student: CelebrationStudent | null;
@@ -38,7 +42,9 @@ function getInitialQueryState(): {
 
 export default function App() {
   const initialState = getInitialQueryState();
-  const [students, setStudents] = useState<StudentRecord[]>(FALLBACK_STUDENTS);
+  const [students, setStudents] = useState<StudentRecord[]>(
+    () => readCachedStudents()?.students ?? FALLBACK_STUDENTS
+  );
   const [activeStudent, setActiveStudent] = useState<CelebrationStudent | null>(
     initialState.student
   );
@@ -55,7 +61,7 @@ export default function App() {
     };
   }, []);
 
-  // Load live Google Sheets CSV in the background; seamlessly upgrades from fallback records
+  // Load live Google Sheets CSV in the background; seamlessly upgrades from cache/fallback
   useEffect(() => {
     let active = true;
     loadStudentDatabase().then(({ students: loaded }) => {
@@ -67,6 +73,26 @@ export default function App() {
       active = false;
     };
   }, []);
+
+  // Prefetch CelebrationPlayer chunk during browser idle time so login -> celebration is instant
+  useEffect(() => {
+    if (activeStudent) return;
+    if (typeof window === 'undefined') return;
+    const idleApi = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (idleApi.requestIdleCallback) {
+      const id = idleApi.requestIdleCallback(() => {
+        void loadCelebrationPlayer();
+      }, { timeout: 1200 });
+      return () => idleApi.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(() => {
+      void loadCelebrationPlayer();
+    }, 650);
+    return () => window.clearTimeout(timer);
+  }, [activeStudent]);
 
   const handleStartCelebration = (resolved: CelebrationStudent) => {
     setInitialScene(0);
@@ -88,11 +114,19 @@ export default function App() {
         SPECIAL COURSE 2026
       </span>
       {activeStudent ? (
-        <CelebrationPlayer
-          student={activeStudent}
-          initialScene={initialScene}
-          onExit={handleExit}
-        />
+        <Suspense
+          fallback={
+            <div className="w-full h-full bg-royal-stage flex items-center justify-center">
+              <div className="w-9 h-9 rounded-full border-2 border-[#00F0FF]/30 border-t-[#00F0FF] animate-spin" />
+            </div>
+          }
+        >
+          <CelebrationPlayer
+            student={activeStudent}
+            initialScene={initialScene}
+            onExit={handleExit}
+          />
+        </Suspense>
       ) : (
         <LoginScreen
           students={students}

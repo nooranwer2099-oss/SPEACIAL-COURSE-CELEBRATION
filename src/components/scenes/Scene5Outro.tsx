@@ -53,6 +53,7 @@ export function Scene5Outro({
               src={APP_CONFIG.OUTRO_GRAPHIC_URL}
               alt="فخورين أنك كنت من عيلتنا في 2026"
               referrerPolicy="no-referrer"
+              decoding="async"
               onError={() => setOutroImgFailed(true)}
               className="relative z-10 w-[82%] max-w-[270px] max-h-[190px] lg:max-w-[420px] lg:max-h-[340px] object-contain drop-shadow-[0_14px_32px_rgba(0,240,255,0.4)]"
             />

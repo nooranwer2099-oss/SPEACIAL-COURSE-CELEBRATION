@@ -140,30 +140,88 @@ async function fetchTextWithTimeout(url: string, timeoutMs: number): Promise<str
 
 export interface StudentDatabaseResult {
   students: StudentRecord[];
-  source: 'live' | 'fallback';
+  source: 'live' | 'cache' | 'fallback';
+}
+
+const CACHE_KEY = 'sc_2026_students_v1';
+const CACHE_FRESH_MS = 15 * 60 * 1000; // 15 minutes fresh
+const CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000; // 24 hours max fallback
+
+interface CachedStudentPayload {
+  savedAt: number;
+  students: StudentRecord[];
+}
+
+export function readCachedStudents(): { students: StudentRecord[]; isFresh: boolean } | null {
+  if (typeof window === 'undefined' || !window.localStorage) return null;
+  try {
+    const raw = window.localStorage.getItem(CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as CachedStudentPayload;
+    if (
+      !parsed ||
+      typeof parsed.savedAt !== 'number' ||
+      !Array.isArray(parsed.students) ||
+      parsed.students.length === 0
+    ) {
+      return null;
+    }
+    const age = Date.now() - parsed.savedAt;
+    if (age > CACHE_MAX_AGE_MS) return null;
+    return {
+      students: parsed.students,
+      isFresh: age <= CACHE_FRESH_MS,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function writeCachedStudents(students: StudentRecord[]): void {
+  if (typeof window === 'undefined' || !window.localStorage || students.length === 0) return;
+  try {
+    const payload: CachedStudentPayload = {
+      savedAt: Date.now(),
+      students,
+    };
+    window.localStorage.setItem(CACHE_KEY, JSON.stringify(payload));
+  } catch {
+    // Ignore storage quota or private-mode restrictions
+  }
 }
 
 /**
  * Loads the live Google Sheets student CSV (primary gviz URL, then export URL),
- * gracefully falling back to built-in sample records if blocked by CORS or offline.
+ * serving fresh localStorage cache immediately when available and gracefully
+ * falling back to cached or built-in sample records if offline.
  */
 export async function loadStudentDatabase(): Promise<StudentDatabaseResult> {
+  const cached = readCachedStudents();
+  if (cached?.isFresh) {
+    return { students: cached.students, source: 'cache' };
+  }
+
   const urls = [APP_CONFIG.SHEET_CSV_PRIMARY_URL, APP_CONFIG.SHEET_CSV_FALLBACK_URL];
 
   for (const url of urls) {
     try {
-      const csvText = await fetchTextWithTimeout(url, 6500);
+      const csvText = await fetchTextWithTimeout(url, 4500);
       // Guard against HTML login/redirect pages returned instead of CSV
       if (csvText.trim().startsWith('<!DOCTYPE') || csvText.trim().startsWith('<html')) {
         continue;
       }
       const parsed = parseStudentsCsv(csvText);
       if (parsed.length > 0) {
+        writeCachedStudents(parsed);
         return { students: parsed, source: 'live' };
       }
     } catch {
       // Silently try next URL or fallback dataset
     }
+  }
+
+  if (cached) {
+    return { students: cached.students, source: 'cache' };
   }
 
   return { students: FALLBACK_STUDENTS, source: 'fallback' };

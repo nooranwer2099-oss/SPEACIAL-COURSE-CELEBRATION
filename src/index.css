@@ -62,6 +62,7 @@
 }
 
 .animate-slow-spin {
+  will-change: transform;
   animation: slow-spin 34s linear infinite;
 }
 
@@ -120,6 +121,7 @@
 }
 
 .animate-heroic-float {
+  will-change: transform;
   animation: heroic-float 3.4s ease-in-out infinite;
 }
 
@@ -264,6 +266,7 @@
 }
 
 .animate-cta-shine {
+  will-change: transform;
   animation: cta-shine 2.8s ease-in-out infinite;
 }
 

@@ -157,8 +157,6 @@ function drawCurlingGoldRibbon(
     }
 
     ctx.fillStyle = grad;
-    ctx.shadowColor = 'rgba(255, 213, 79, 0.35)';
-    ctx.shadowBlur = 6;
     ctx.fill();
     ctx.restore();
   }
@@ -181,7 +179,7 @@ export function FxCanvas({ sceneIndex, layer, paused }: FxCanvasProps) {
 
     let width = canvas.clientWidth || 390;
     let height = canvas.clientHeight || 693;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     let repaintOnResize: (() => void) | null = null;
 
     const resize = () => {
@@ -271,16 +269,20 @@ export function FxCanvas({ sceneIndex, layer, paused }: FxCanvasProps) {
     ];
     let burstCursor = 0;
 
+    const MAX_PARTICLES = 160;
+
     const createExplosion = (
       cx: number,
       cy: number,
       palette: string[],
-      count: number,
-      playAudio = true
+      count: number
     ) => {
+      const remainingBudget = Math.max(0, MAX_PARTICLES - particles.length);
+      if (remainingBudget === 0) return;
+      const actualCount = Math.min(count, Math.max(10, remainingBudget - 8));
       const speedScale = width >= 900 ? 1.3 : 1;
-      for (let i = 0; i < count; i++) {
-        const angle = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.22;
+      for (let i = 0; i < actualCount; i++) {
+        const angle = (i / actualCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.22;
         const speed = (55 + Math.random() * 145) * speedScale;
         particles.push({
           x: cx,
@@ -290,14 +292,15 @@ export function FxCanvas({ sceneIndex, layer, paused }: FxCanvasProps) {
           color: palette[Math.floor(Math.random() * palette.length)],
           size: 1.8 + Math.random() * 2.4,
           alpha: 1,
-          decay: 0.52 + Math.random() * 0.42,
+          decay: 0.55 + Math.random() * 0.42,
           trail: [{ x: cx, y: cy }],
           sparkle: Math.random() > 0.45,
         });
       }
       // Inner hot white-gold core ring
-      for (let i = 0; i < 12; i++) {
-        const angle = (i / 12) * Math.PI * 2;
+      const coreCount = Math.min(10, Math.max(0, MAX_PARTICLES - particles.length));
+      for (let i = 0; i < coreCount; i++) {
+        const angle = (i / coreCount) * Math.PI * 2;
         const speed = (22 + Math.random() * 40) * speedScale;
         particles.push({
           x: cx,
@@ -323,7 +326,7 @@ export function FxCanvas({ sceneIndex, layer, paused }: FxCanvasProps) {
       const palette = palettes[burstCursor % palettes.length];
 
       if (instant) {
-        createExplosion(tx, ty, palette, 38, false);
+        createExplosion(tx, ty, palette, 34);
       } else {
         rockets.push({
           x: tx + (Math.random() - 0.5) * 40,
@@ -376,16 +379,18 @@ export function FxCanvas({ sceneIndex, layer, paused }: FxCanvasProps) {
           r.x += r.vx * dt;
           r.y += r.vy * dt;
           ctx.save();
+          ctx.fillStyle = 'rgba(0, 240, 255, 0.28)';
+          ctx.beginPath();
+          ctx.arc(r.x, r.y, 5.5, 0, Math.PI * 2);
+          ctx.fill();
           ctx.fillStyle = '#FFE885';
-          ctx.shadowColor = '#00F0FF';
-          ctx.shadowBlur = 10;
           ctx.beginPath();
           ctx.arc(r.x, r.y, 2.3, 0, Math.PI * 2);
           ctx.fill();
           ctx.restore();
 
           if (r.y <= r.targetY) {
-            createExplosion(r.x, r.y, r.palette, sceneIndex === 2 ? 26 : 40);
+            createExplosion(r.x, r.y, r.palette, sceneIndex === 2 ? 24 : 36);
             rockets.splice(i, 1);
           }
         }
@@ -393,7 +398,7 @@ export function FxCanvas({ sceneIndex, layer, paused }: FxCanvasProps) {
         for (let i = particles.length - 1; i >= 0; i--) {
           const p = particles[i];
           p.trail.push({ x: p.x, y: p.y });
-          if (p.trail.length > 6) p.trail.shift();
+          if (p.trail.length > 5) p.trail.shift();
 
           p.vx *= 0.965;
           p.vy = p.vy * 0.965 + 68 * dt; // soft gravity ember fallout
@@ -406,34 +411,35 @@ export function FxCanvas({ sceneIndex, layer, paused }: FxCanvasProps) {
             continue;
           }
 
-          // Glowing trail
+          // Glowing trail (zero shadowBlur overhead)
           if (p.trail.length >= 2) {
-            ctx.save();
             ctx.strokeStyle = p.color;
-            ctx.lineWidth = Math.max(1, p.size * 0.75);
+            ctx.lineWidth = Math.max(1, p.size * 0.72);
             ctx.lineCap = 'round';
-            ctx.globalAlpha = p.alpha * 0.55;
+            ctx.globalAlpha = p.alpha * 0.52;
             ctx.beginPath();
             ctx.moveTo(p.trail[0].x, p.trail[0].y);
             for (let t = 1; t < p.trail.length; t++) {
               ctx.lineTo(p.trail[t].x, p.trail[t].y);
             }
             ctx.stroke();
-            ctx.restore();
           }
 
-          // Glowing ember head
-          ctx.save();
+          // Lightweight soft halo + crisp ember head (replaces costly per-particle shadowBlur)
           const flicker = p.sparkle ? 0.65 + 0.35 * Math.sin(elapsed * 28 + i) : 1;
-          ctx.globalAlpha = Math.max(0, p.alpha * flicker);
+          const headAlpha = Math.max(0, p.alpha * flicker);
           ctx.fillStyle = p.color;
-          ctx.shadowColor = p.color;
-          ctx.shadowBlur = 10;
+          ctx.globalAlpha = headAlpha * 0.24;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size * 2.3, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.globalAlpha = headAlpha;
           ctx.beginPath();
           ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
           ctx.fill();
-          ctx.restore();
         }
+        ctx.globalAlpha = 1;
       }
 
       // 3. Curling 3D Metallic Gold Ribbons framing Scene 2 (front layer)
@@ -445,6 +451,7 @@ export function FxCanvas({ sceneIndex, layer, paused }: FxCanvasProps) {
 
       // 4. 3D-Spinning Metallic Rectangular Confetti (parallax back + front)
       if (confetti.length > 0) {
+        const confettiAlpha = layer === 'front' ? 0.92 : 0.6;
         for (const c of confetti) {
           c.x += (c.vx + Math.sin(elapsed * 2 + c.flip) * 14) * dt;
           c.y += c.vy * dt;
@@ -464,9 +471,7 @@ export function FxCanvas({ sceneIndex, layer, paused }: FxCanvasProps) {
           ctx.rotate(c.rot);
           ctx.scale(Math.max(0.18, Math.abs(scaleX)), 1);
           ctx.fillStyle = scaleX >= 0 ? c.color : c.accent;
-          ctx.globalAlpha = layer === 'front' ? 0.92 : 0.6;
-          ctx.shadowColor = 'rgba(255, 213, 79, 0.35)';
-          ctx.shadowBlur = layer === 'front' ? 5 : 2;
+          ctx.globalAlpha = confettiAlpha;
           ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
           ctx.restore();
         }
@@ -490,7 +495,7 @@ export function FxCanvas({ sceneIndex, layer, paused }: FxCanvasProps) {
       lastTs = ts;
       const dt = Math.min(Math.max(rawDt, 0.001), 0.05);
 
-      if (!pausedRef.current) {
+      if (!pausedRef.current && !document.hidden) {
         elapsed += dt;
         renderFrame(dt);
       }
